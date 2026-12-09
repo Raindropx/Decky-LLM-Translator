@@ -1,7 +1,7 @@
 // Translator.tsx - Handles translator logic and API interactions
 
 import { call, toaster } from "@decky/api";
-import { Router } from "@decky/ui";
+import { getMainRunningApp } from "./SteamUI";
 import { TextRecognizer, NetworkError, ApiKeyError, RateLimitError, ModelNotAvailableError, LLMError } from "./TextRecognizer";
 import { TextTranslator } from "./TextTranslator";
 import { Input, InputMode, ActionType, ProgressInfo } from "./Input";
@@ -352,7 +352,7 @@ export class GameTranslatorLogic {
     async pauseCurrentGame(): Promise<boolean> {
         try {
             // Get the current running app ID
-            const mainApp = Router.MainRunningApp;
+            const mainApp = getMainRunningApp();
             if (!mainApp || !mainApp.appid) {
                 logger.debug('Translator', 'No game running to pause');
                 return false;
@@ -385,7 +385,7 @@ export class GameTranslatorLogic {
     async resumeCurrentGame(): Promise<void> {
         try {
             // Get the current running app ID
-            const mainApp = Router.MainRunningApp;
+            const mainApp = getMainRunningApp();
             if (!mainApp || !mainApp.appid) {
                 logger.debug('Translator', 'No game running to resume');
                 return;
@@ -430,18 +430,14 @@ export class GameTranslatorLogic {
         }
     }
 
-    // Clean up resources when plugin is unmounted
+    // The backend's _unload stops its own monitors. On a Decky reload,
+    // this frontend can be dismissed after the new backend starts.
     cleanup(): void {
         this.disposed = true;
         this.askAI.cleanup();
         if (this.shortcutInput) {
             this.shortcutInput.unregister();
         }
-
-        // Stop backend hidraw monitor
-        call('stop_hidraw_monitor').catch(error => {
-            logger.error('Translator', 'Failed to stop hidraw monitor', error);
-        });
     }
 
     notify = async (message: string, duration: number = 1000, body?: string): Promise<void> => {
@@ -519,7 +515,7 @@ export class GameTranslatorLogic {
             }
 
             // Take screenshot FIRST while screen is clean (no overlay visible)
-            const appName = Router.MainRunningApp?.display_name || "";
+            const appName = getMainRunningApp()?.display_name || "";
             logger.info('Translator', `Taking new screenshot for: ${appName}`);
             const result = await call<[string], ScreenshotResponse>('take_screenshot', appName);
 
@@ -669,7 +665,7 @@ export class GameTranslatorLogic {
             return;
         }
 
-        const appIdValue = Router.MainRunningApp?.appid;
+        const appIdValue = getMainRunningApp()?.appid;
         if (appIdValue === undefined || appIdValue === null || String(appIdValue).trim() === '') {
             logger.warn('Translator', 'Cannot annotate Steam screenshot without a running app ID');
             return;
@@ -773,7 +769,7 @@ export class GameTranslatorLogic {
         try {
             this.isProcessing = true;
 
-            const appName = Router.MainRunningApp?.display_name || "";
+            const appName = getMainRunningApp()?.display_name || "";
             logger.info('Translator', `Taking new screenshot for OCR test: ${appName}`);
             const result = await call<[string], ScreenshotResponse>('take_screenshot', appName);
 

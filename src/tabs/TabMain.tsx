@@ -5,7 +5,6 @@ import {
     PanelSection,
     PanelSectionRow,
     ToggleField,
-    Router
 } from "@decky/ui";
 
 import { VFC } from "react";
@@ -14,6 +13,7 @@ import { HiInboxArrowDown, HiMagnifyingGlass } from "react-icons/hi2";
 import { useSettings } from "../SettingsContext";
 import { GameTranslatorLogic } from "../Translator";
 import { logger } from "../Logger";
+import { closeSteamSideMenus } from "../SteamUI";
 import { t } from "../i18n";
 
 const StatusDot: VFC<{ ok: boolean }> = ({ ok }) => (
@@ -97,7 +97,7 @@ export const TabMain: VFC<TabMainProps> = ({ logic, overlayVisible, providerStat
     const handleButtonClick = () => {
         if (overlayVisible) {
             logic.dismiss();
-            Router.CloseSideMenus();
+            closeSteamSideMenus();
             return;
         }
         if (ocrNeedsDownload) {
@@ -106,14 +106,14 @@ export const TabMain: VFC<TabMainProps> = ({ logic, overlayVisible, providerStat
             return;
         }
         // Close menu first, then wait for UI to fully close before taking screenshot
-        Router.CloseSideMenus();
+        closeSteamSideMenus();
         setTimeout(() => {
             logic.takeScreenshotAndTranslate().catch(err => logger.error('TabMain', 'Screenshot failed', err));
         }, 200);
     };
 
     const handleOcrTestClick = () => {
-        Router.CloseSideMenus();
+        closeSteamSideMenus();
         setTimeout(() => {
             logic.takeScreenshotAndTestOcr().catch(err => logger.error('TabMain', 'OCR test failed', err));
         }, 200);

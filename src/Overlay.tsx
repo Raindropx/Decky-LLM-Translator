@@ -1,6 +1,6 @@
 // Overlay.tsx - Handles overlay components and UI
 
-import { DialogButton, findModuleChild, Focusable } from "@decky/ui";
+import { DialogButton, Focusable } from "@decky/ui";
 
 
 import { VFC, useEffect, useState, useRef, useCallback, useMemo } from "react";
@@ -12,6 +12,7 @@ import type { FontStyleOption } from "./fonts";
 import { t } from "./i18n";
 import { clampOverlayControlPosition, getTranslationOverlayZIndex } from "./OverlayLayer";
 import type { OverlayControlPosition } from "./OverlayLayer";
+import { CompositionRequest, UIComposition } from "./SteamComposition";
 
 const REGION_SELECTION_HINT_DURATION_MS = 3000;
 
@@ -69,40 +70,6 @@ type ImageStateChangedListener = (
     passthroughAlwaysOnTop: boolean,
     textBoxOpacity: number
 ) => void;
-
-// UI Composition for overlay
-enum UIComposition {
-    Hidden = 0,
-    Notification = 1,
-    Overlay = 2,
-    Opaque = 3,
-    OverlayKeyboard = 4,
-}
-
-const useUIComposition: (composition: UIComposition) => void = findModuleChild(
-    (m) => {
-        if (typeof m !== "object") return undefined;
-        for (let prop in m) {
-            if (
-                typeof m[prop] === "function" &&
-                m[prop].toString().includes("AddMinimumCompositionStateRequest") &&
-                m[prop].toString().includes("ChangeMinimumCompositionStateRequest") &&
-                m[prop].toString().includes("RemoveMinimumCompositionStateRequest") &&
-                !m[prop].toString().includes("m_mapCompositionStateRequests")
-            ) {
-                return m[prop];
-            }
-        }
-    }
-);
-
-// Mountable component that holds a composition state request.
-// When unmounted, the hook cleanup calls RemoveMinimumCompositionStateRequest,
-// fully releasing the request so Steam's own UI sections can get input focus.
-const CompositionRequest: VFC<{ level: UIComposition }> = ({ level }) => {
-    useUIComposition(level);
-    return null;
-};
 
 // Enhanced ImageState to handle translated text regions
 export class ImageState {
@@ -1354,14 +1321,19 @@ export const ImageOverlay: VFC<{ state: ImageState, onDismiss: () => void }> = (
         };
         state.onRegionSelectionChanged(handleRegionSelectionChanged);
 
-        const suspend_register = SteamClient.User.RegisterForPrepareForSystemSuspendProgress(() => {
-            onDismiss();
-        });
+        let suspendRegistration: { unregister(): void } | undefined;
+        try {
+            suspendRegistration = window.SteamClient?.User?.RegisterForPrepareForSystemSuspendProgress?.(
+                () => onDismiss(),
+            );
+        } catch (error) {
+            logger.warn('ImageOverlay', 'Could not register for Steam suspend events', error);
+        }
 
         return () => {
             state.offStateChanged(handleStateChanged);
             state.offRegionSelectionChanged(handleRegionSelectionChanged);
-            suspend_register.unregister();
+            suspendRegistration?.unregister?.();
         };
     }, [state, onDismiss]);
 

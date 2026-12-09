@@ -8,7 +8,6 @@ import {
     ModalRoot,
     PanelSection,
     PanelSectionRow,
-    Router,
     SliderField,
     TextField,
     ToggleField,
@@ -23,6 +22,7 @@ import { ApiKeyTransferHint } from '../ApiKeyTransferHint';
 import { LLMEndpointSection } from '../LLMEndpoints';
 import { logger } from '../Logger';
 import { CustomLanguage, useSettings } from '../SettingsContext';
+import { closeSteamSideMenus } from '../SteamUI';
 import { GameTranslatorLogic } from '../Translator';
 import { t } from '../i18n';
 
@@ -444,7 +444,7 @@ export const TabTranslation: VFC<TabTranslationProps> = ({ logic, scrollTarget, 
     );
 
     const runOcrTest = () => {
-        Router.CloseSideMenus();
+        closeSteamSideMenus();
         setTimeout(() => {
             logic.takeScreenshotAndTestOcr().catch(error => {
                 logger.error('TabTranslation', 'OCR test failed', error);

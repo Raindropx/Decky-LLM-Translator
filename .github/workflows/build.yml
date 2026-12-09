@@ -60,9 +60,17 @@ jobs:
         run: |
           pip install -r requirements.txt -t dependencies_build/py_modules --no-cache-dir
 
-      - name: Install cp311 packages for Decky Loader runtime
+      - name: Install evdev for both Decky Loader Python runtimes
         run: |
-          pip install evdev-binary -t dependencies_build/py_modules --no-cache-dir --python-version 3.11 --only-binary=:all: --platform manylinux_2_28_x86_64 --no-deps
+          EVDEV_VERSION=2.0.0
+          pip install "evdev-binary==$EVDEV_VERSION" -t dependencies_build/py_modules \
+            --python-version 3.11 --abi cp311 --implementation cp --only-binary=:all: \
+            --platform manylinux_2_34_x86_64 --no-deps --no-cache-dir
+          pip install "evdev-binary==$EVDEV_VERSION" -t "$RUNNER_TEMP/decky-evdev-cp314" \
+            --python-version 3.14 --abi cp314 --implementation cp --only-binary=:all: \
+            --platform manylinux_2_34_x86_64 --no-deps --no-cache-dir
+          # Both wheels have the same Python sources. Python selects the .so files for its ABI.
+          cp "$RUNNER_TEMP/decky-evdev-cp314"/evdev/*.so dependencies_build/py_modules/evdev/
 
       - name: Test backend
         run: |

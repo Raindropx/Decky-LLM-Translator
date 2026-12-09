@@ -7,6 +7,8 @@ import {
 } from "@decky/api";
 
 import {
+    DialogButton,
+    Focusable,
     PanelSection,
     PanelSectionRow,
     staticClasses,
@@ -14,6 +16,8 @@ import {
 } from "@decky/ui";
 
 import {
+    ComponentType,
+    ReactElement,
     VFC,
     useState,
     useEffect,
@@ -52,6 +56,20 @@ const IconGear = () => (
         <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.611 3.611 0 0112 15.6z" fill="currentColor"/>
     </svg>
 );
+
+interface TranslatorTab {
+    id: string;
+    title: ReactElement;
+    label: string;
+    content: ReactElement;
+}
+
+// Steam accepts icons in the title even though Decky's declaration uses strings.
+const SteamTabs = Tabs as unknown as ComponentType<{
+    activeTab: string;
+    onShowTab: (tabId: string) => void;
+    tabs: TranslatorTab[];
+}> | undefined;
 
 // Main plugin component
 const GameTranslator: VFC<{ logic: GameTranslatorLogic }> = ({ logic }) => {
@@ -178,6 +196,27 @@ const GameTranslator: VFC<{ logic: GameTranslatorLogic }> = ({ logic }) => {
         );
     }
 
+    const tabs: TranslatorTab[] = [
+        {
+            id: "main",
+            title: <IconTranslate />,
+            label: t("Translate"),
+            content: <TabMain logic={logic} overlayVisible={overlayVisible} providerStatus={providerStatus} webReachability={webReachability} onNavigateToTab={handleNavigateToTab} />,
+        },
+        {
+            id: "translation",
+            title: <IconLanguage />,
+            label: t("Languages"),
+            content: <TabTranslation logic={logic} scrollTarget={pendingScrollTarget} onScrolled={() => setPendingScrollTarget(null)} />,
+        },
+        {
+            id: "controls",
+            title: <IconGear />,
+            label: t("Control"),
+            content: <TabControls inputDiagnostics={inputDiagnostics} />,
+        },
+    ];
+
     return (
         <>
             <style>
@@ -213,33 +252,27 @@ const GameTranslator: VFC<{ logic: GameTranslatorLogic }> = ({ logic }) => {
                     fontFamily: pluginUIFontFamily,
                 }}
             >
-                <Tabs
-                    activeTab={currentTabRoute}
-                    // @ts-ignore
-                    onShowTab={(tabID: string) => {
-                        setCurrentTabRoute(tabID);
-                    }}
-                    tabs={[
-                        {
-                            // @ts-ignore
-                            title: <IconTranslate />,
-                            content: <TabMain logic={logic} overlayVisible={overlayVisible} providerStatus={providerStatus} webReachability={webReachability} onNavigateToTab={handleNavigateToTab} />,
-                            id: "main",
-                        },
-                        {
-                            // @ts-ignore
-                            title: <IconLanguage />,
-                            content: <TabTranslation logic={logic} scrollTarget={pendingScrollTarget} onScrolled={() => setPendingScrollTarget(null)} />,
-                            id: "translation",
-                        },
-                        {
-                            // @ts-ignore
-                            title: <IconGear />,
-                            content: <TabControls inputDiagnostics={inputDiagnostics} />,
-                            id: "controls",
-                        }
-                    ]}
-                />
+                {SteamTabs ? (
+                    <SteamTabs activeTab={currentTabRoute} onShowTab={setCurrentTabRoute} tabs={tabs} />
+                ) : (
+                    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                        <Focusable flow-children="horizontal" style={{ display: "flex", padding: "8px", gap: "4px" }}>
+                            {tabs.map((tab) => (
+                                <DialogButton key={tab.id} onClick={() => handleNavigateToTab(tab.id)} style={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    padding: "6px 4px",
+                                    outline: tab.id === currentTabRoute ? "1px solid currentColor" : undefined,
+                                }}>
+                                    <span title={tab.label} aria-label={tab.label}>{tab.title}</span>
+                                </DialogButton>
+                            ))}
+                        </Focusable>
+                        <div role="tabpanel" style={{ flex: 1, overflowY: "auto" }}>
+                            {tabs.find((tab) => tab.id === currentTabRoute)?.content}
+                        </div>
+                    </div>
+                )}
             </div>
         </>
     );
@@ -359,7 +392,7 @@ export default definePlugin(() => {
 
     return {
         name: "DeckyLLMTranslator",
-        title: <div className={staticClasses.Title}>Decky LLM Translator</div>,
+        title: <div className={staticClasses?.Title}>Decky LLM Translator</div>,
         content: <TranslatorApp logic={logic}/>,
         icon: <BsTranslate/>,
         onDismount() {
