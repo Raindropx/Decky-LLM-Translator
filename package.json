@@ -1,6 +1,6 @@
 {
   "name": "decky-llm-translator",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "type": "module",
   "description": "Translate on-screen game text with configurable LLM endpoints while preserving OCR-based positioning.",
   "scripts": {
@@ -49,8 +49,8 @@
   "remote_binary": [
     {
       "name": "plugin-dependencies.tar.gz",
-      "url": "https://github.com/Raindropx/Decky-LLM-Translator/releases/download/v0.5.1/plugin-dependencies.tar.gz",
-      "sha256hash": "1c444272c679e16eef3b7d92135e5424158330db8e965a8b93d352ac5c5219db"
+      "url": "https://github.com/Raindropx/Decky-LLM-Translator/releases/download/v0.5.2/plugin-dependencies.tar.gz",
+      "sha256hash": "bbb8b2eb03edb8fe13ce288ee8a8dc19d9a7f43d4a5a93867df7b7c640126db2"
     }
   ]
 }
